@@ -152,7 +152,7 @@
     const box = document.createElement('div');
     box.style.cssText = 'margin:14px auto 0;max-width:520px;padding:12px 16px;border-radius:8px;background:rgba(160,40,30,.25);border:1px solid rgba(232,90,60,.6);color:#f3e6d8;font-size:14px;line-height:1.6;text-align:left';
     box.innerHTML = '当前窗口<b>不支持 WebGL</b>（3D 画面需要它）。Claude 桌面应用里的预览面板就是这种情况，关掉了“硬件加速”的浏览器也会这样。<br>'
-      + '请用 <b>Chrome / Edge / Firefox</b> 打开：<a href="https://claude.ai/artifact/2beqdGr8wPnQccQUqAG1Sb" target="_blank" rel="noopener" style="color:#f0b04a">在浏览器中打开《末日余生》</a><br>'
+      + '请用 <b>Chrome / Edge / Firefox</b> 打开：<a href="https://iwishgg.github.io/dead-zone-survivors/" target="_blank" rel="noopener" style="color:#f0b04a">在浏览器中打开《末日余生》</a><br>'
       + '如果已经在浏览器里：设置 → 系统 → 打开“使用图形加速”，重启浏览器后再试。';
     btn.insertAdjacentElement('afterend', box);
   }

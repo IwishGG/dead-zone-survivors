@@ -3,6 +3,8 @@
 俯视角末日生存射击网页游戏，用 Three.js 制作，不需要安装。
 A top-down zombie survival shooter for the browser, built with Three.js. No install needed.
 
+**[▶ 在线试玩 · Play online](https://iwishgg.github.io/dead-zone-survivors/)**
+
 ![游戏画面 / Gameplay](screenshots/play.png)
 
 ## 简介 · About
