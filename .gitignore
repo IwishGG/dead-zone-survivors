@@ -1,0 +1,10 @@
+# 本地工具配置 / local tooling
+.claude/
+# 另一个原型《见习军团》的文档和画风测试 / docs and style tests of a different prototype
+docs/
+style-test/
+# 游戏没有用到的图标草稿 / unused icon drafts
+assets/icons/
+node_modules/
+.DS_Store
+Thumbs.db

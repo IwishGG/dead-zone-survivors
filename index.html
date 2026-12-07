@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d0c">
+<title>末日余生</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <!-- 左上：时间 / 入夜倒计时 / 击杀（参考图：只有一行小字 + 图标） -->
+  <div id="tl">
+    <div id="clock"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="clock-day"></span><span id="clock-time"></span><span id="clock-phase"></span></div>
+    <div id="nightcd"></div>
+    <div id="kills"></div>
+  </div>
+  <!-- 右上：操作说明（H 展开）+ 可开关的小地图（M） -->
+  <div id="tr">
+    <div id="helpchip">操作说明 <kbd>H</kbd></div>
+    <div id="hints" class="hidden">
+      <span><b>WASD</b>移动</span><span><b>Shift</b>冲刺</span><span><b>左键</b>射击</span><span><b>右键</b>瞄准</span>
+      <span><b>R</b>换弹</span><span><b>1/2/3</b>切枪</span><span><b>E</b>互动</span><span><b>Q</b>治疗</span>
+      <span><b>Tab</b>背包</span><span><b>F</b>手电</span><span><b>T</b>弹种</span><span><b>Z</b>视角</span>
+      <span><b>M</b>地图</span><span><b>Esc</b>暂停</span>
+    </div>
+    <canvas id="minimap" width="180" height="180" class="hidden"></canvas>
+  </div>
+
+  <div id="feed"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="usebar" class="hidden"><div class="lbl"></div><div class="track"><div class="fill"></div></div></div>
+  <div id="banner"><h1></h1><p></p></div>
+  <div id="hbars"></div>
+
+  <!-- 左下角：负重状态 -->
+  <div id="load"><svg viewBox="0 0 24 24"><circle cx="14.5" cy="4" r="2.2" fill="currentColor"/><path d="M9 21l2.5-6 2.6 2.4V22M7 11.5l3-3.2 4 .2 2.6 3.6 3 .6M11.5 15l1.6-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ls"></span><span class="lk"></span></div>
+
+  <!-- 底部中间：生命条 + 三个圆环 + 武器 / 快捷栏（当前武器上方浮着弹种和弹量） -->
+  <div id="dock">
+    <div class="sbar hp"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.3-9.2C1.4 8.3 3.6 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.7 0 5.9 3.8 4.6 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg><div class="track"><div class="fill"></div><span class="val"></span></div></div>
+    <div class="rings">
+      <div class="ring hunger" title="饱食"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100"/></svg><i><svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 1-3 4-3 7h3v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i></div>
+      <div class="ring thirst" title="水分"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100"/></svg><i><svg viewBox="0 0 24 24"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z" fill="currentColor"/></svg></i></div>
+      <div class="ring stamina" title="体力"><svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" pathLength="100"/></svg><i><svg viewBox="0 0 24 24"><path d="M13 2L5 13.5h5.5L10 22l8.5-12H13z" fill="currentColor"/></svg></i></div>
+    </div>
+    <div id="weaponbar"></div>
+  </div>
+
+  <!-- 右下角：回营地的方向和距离（点一下 / M 开关小地图） -->
+  <div id="beacon"><i class="arr"><svg viewBox="0 0 24 24"><path d="M12 2l7 18-7-4.2L5 20z" fill="currentColor"/></svg></i><span class="lb">营地</span><b class="dist"></b></div>
+</div>
+
+<div id="vignette"></div>
+<div id="crosshair" class="hidden"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><b></b></div>
+<div id="nums"></div>
+
+<!-- ================= 背包面板 ================= -->
+<div id="panel-bag" class="panel hidden">
+  <div class="panel-head">
+    <h2>背包 <small>BACKPACK</small></h2>
+    <span class="close" data-close>关闭 [Tab]</span>
+  </div>
+  <div class="panel-body bag-layout">
+    <section class="col-left">
+      <div class="sec-title">装备 <small>点击已装备的护具可卸下</small></div>
+      <div id="bag-equip" class="equip"></div>
+      <div id="bag-wt" class="wtbar"><span class="k">负重</span><div class="track"><i></i><b></b></div><span class="v"></span></div>
+      <div class="sec-title">物品栏 <span id="bag-cap"></span><button id="bag-sort" class="btn small">整理</button></div>
+      <div id="bag-grid" class="grid"></div>
+      <div id="item-detail" class="detail"></div>
+    </section>
+    <section class="col-right">
+      <div class="wtabs" id="bag-wtabs"></div>
+      <div class="pv-wrap" id="bag-preview"><div class="pv-tip">拖动旋转</div></div>
+      <div class="sec-title">枪械配件 <small>点击已装配件可卸下 · 选中背包配件后点击槽位装配</small></div>
+      <div class="att-slots" id="bag-att"></div>
+      <div class="stats" id="bag-stats"></div>
+    </section>
+  </div>
+</div>
+
+<!-- ================= 工作台面板 ================= -->
+<div id="panel-bench" class="panel hidden">
+  <div class="panel-head">
+    <h2>工作台 <small>WORKBENCH</small></h2>
+    <div class="tabs" id="bench-tabs">
+      <button data-tab="upgrade" class="on">武器升级</button>
+      <button data-tab="craft">物资制作</button>
+      <button data-tab="pack">背包扩容</button>
+    </div>
+    <span class="close" data-close>关闭 [Esc]</span>
+  </div>
+  <div class="panel-body">
+    <div class="mats" id="bench-mats"></div>
+    <div id="bench-content"></div>
+  </div>
+</div>
+
+<!-- ================= 开始 / 暂停 / 结束 ================= -->
+<div id="screen-start" class="screen">
+  <div class="screen-box">
+    <div class="tag">SURVIVAL · TOP-DOWN SHOOTER</div>
+    <h1>末日余生</h1>
+    <h3>DEAD ZONE : SURVIVORS</h3>
+    <p class="lead">病毒爆发后的第 47 天。你守着河边的小营地——<br>白天外出搜刮物资，夜里尸潮会循着枪声而来。</p>
+    <div class="ctrl-grid">
+      <div><b>WASD</b>移动</div><div><b>Shift</b>冲刺</div><div><b>鼠标左键</b>射击</div><div><b>鼠标右键</b>瞄准</div>
+      <div><b>R</b>换弹</div><div><b>1 / 2 / 3 / 滚轮</b>切换武器</div><div><b>E</b>互动 / 搜刮</div><div><b>Q</b>快速治疗</div>
+      <div><b>Tab</b>背包与配件</div><div><b>F</b>手电筒</div><div><b>T</b>切换弹种</div><div><b>Z</b>切换视角</div><div><b>M</b>小地图</div><div><b>Esc</b>暂停</div><div><b>工作台</b>升级 / 制作</div>
+    </div>
+    <button id="btn-start" class="btn big">开始求生</button>
+    <p class="foot">提示：戴红臂章的掠夺者会开枪，穿甲弹（T 切换）才打得穿他们的防弹衣 · 超重会变慢</p>
+  </div>
+</div>
+
+<div id="screen-pause" class="screen hidden">
+  <div class="screen-box small">
+    <h1>暂停</h1>
+    <button id="btn-resume" class="btn big">继续游戏</button>
+    <button id="btn-restart2" class="btn">重新开始</button>
+  </div>
+</div>
+
+<div id="screen-over" class="screen hidden">
+  <div class="screen-box small">
+    <div class="tag red">YOU DIED</div>
+    <h1>你倒下了</h1>
+    <div id="over-stats"></div>
+    <button id="btn-restart" class="btn big">重新开始</button>
+  </div>
+</div>
+
+<script>
+// 最早的报错收集：任何脚本出错都直接显示在屏幕底部，方便截图反馈
+window.__errs = [];
+addEventListener('error', function (e) {
+  if (window.G && G.S && G.S.running) return;
+  var m = (e.message || String(e)) + (e.lineno ? ' @' + e.lineno + ':' + e.colno : '');
+  if (window.__errs.indexOf(m) >= 0) return; window.__errs.push(m);
+  var el = document.getElementById('fatal-msg');
+  if (!el) { el = document.createElement('div'); el.id = 'fatal-msg'; el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;padding:10px 14px;border-radius:8px;background:rgba(120,20,15,.92);color:#fff;font:13px/1.5 monospace;white-space:pre-wrap'; el.textContent = '出错了（请截图反馈）：'; document.body.appendChild(el); }
+  el.textContent += '\n' + m;
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>window.THREE || document.write('<script src="https://unpkg.com/three@0.159.0/build/three.min.js"><\/script>');</script>
+<script src="js/data.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/surface.js"></script>
+<script src="assets/models/glb-data.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/grass.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/post.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
